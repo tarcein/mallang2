@@ -140,7 +140,8 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
         p+=normalize(base+vec3((burstSeed-.5)*.7,(.5-burstSeed)*.35,0.0))*uBurst*(.12+burstSeed*1.05);
         p.x=mix(base.x,p.x,floorStick);
         p.y=mix(-1.0,p.y,floorStick);
-        p.y=max(p.y,-1.0);
+        // Only the sticky slime rests on a floor; free-floating gels can stretch below it.
+        if(uSlangi>.5)p.y=max(p.y,-1.15);
         vec3 faceBase=base;
         p.yz=rot(uTilt.y*.18)*p.yz;
         p.xz=rot(-uTilt.x*.2)*p.xz;
