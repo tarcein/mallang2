@@ -89,3 +89,52 @@ test('reset is blocked during games, failure animation and at +0', () => {
     assert.deepEqual(events, []);
   }
 });
+
+const waxStart = game.indexOf('    // Bake plate boundaries and stable IDs.');
+const waxEnd = game.indexOf('    let W=0', waxStart);
+const waxMaterial = game.slice(waxStart, waxEnd);
+
+function makeWaxShell() {
+  const gl = new Proxy({}, {get: (_, key) => key.startsWith('TEXTURE') ? 0 : () => ({})});
+  return runInNewContext(waxMaterial + '\n({wearWaxPlates, visibleWaxPlates, waxWearPixels})',
+    {gl, program: {}});
+}
+
+test('wax plates only emit a chip on their first detachment', () => {
+  const {wearWaxPlates, waxWearPixels} = makeWaxShell();
+  const impact = [0, 0];
+  const first = wearWaxPlates(impact, .32, 1.5);
+  assert.ok(first.detached.length > 0);
+  const ids = new Set(first.detached.map(plate => plate.row * 24 + plate.column));
+  for (let hit = 0; hit < 8; hit++) {
+    const next = wearWaxPlates(impact, .32, 1.5);
+    for (const plate of next.detached) {
+      const id = plate.row * 24 + plate.column;
+      assert.ok(!ids.has(id), 'an already detached plate shed another chip');
+      ids.add(id);
+    }
+  }
+  const wear = [...waxWearPixels];
+  wearWaxPlates([.65, .3], .24, 1.5);
+  for (const id of ids) assert.ok(waxWearPixels[id] >= wear[id], 'old damage must persist');
+});
+
+test('a fully peeled shell never emits more wax until reset', () => {
+  const {wearWaxPlates, waxWearPixels, visibleWaxPlates} = makeWaxShell();
+  for (const plate of visibleWaxPlates) wearWaxPlates([plate.surfaceX, plate.surfaceY], .12, 2);
+  const bare = wearWaxPlates([0, 0], .65, 2);
+  assert.equal(bare.wear, 1);
+  assert.equal(bare.changed, false);
+  assert.equal(bare.detached.length, 0);
+  waxWearPixels.fill(0);
+  assert.ok(wearWaxPlates([0, 0], .32, 1.5).detached.length > 0);
+});
+
+test('standalone game can load its accessory script when opened as a local HTML file', () => {
+  const gameUrl = new URL('../public/squishy.html', import.meta.url);
+  const src = game.match(/<script src="([^"]*accessory-layout\.js[^"]*)"><\/script>/)?.[1];
+  assert.ok(src, 'accessory script is required for the first frame');
+  const asset = new URL(src, gameUrl);
+  assert.equal(asset.pathname, new URL('accessory-layout.js', gameUrl).pathname);
+  assert.ok(readFileSync(asset, 'utf8').includes('globalThis.SquishyAccessories'));
+});

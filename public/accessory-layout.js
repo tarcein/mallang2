@@ -16,7 +16,7 @@ globalThis.SquishyAccessories = (() => {
   function layout({width, height, growth, evolution = 1, mode = 0, gameX = 0,
     tiltX = 0, tiltY = 0, time = 0, softness = .8, press = 0, grab = [0, 0],
     drag = [0, 0], wobble = [0, 0, 0], care = 0, careStart = 0,
-    damage = 0, cracks = [], burst = 0, offsetY = .43, cameraDistance = 4.7, fov = .62}) {
+    damage = 0, burst = 0, offsetY = .43, cameraDistance = 4.7, fov = .62}) {
     if (!(width > 0 && height > 0 && growth > 0)) return null;
     const slime = mode === 2 ? 1 : 0, wax = mode === 1 ? 1 : 0;
     const shape = slime ? [.8, .7, .8] : wax ? [1, 1, 1] : [.96, 1.08, 1];
@@ -60,15 +60,6 @@ globalThis.SquishyAccessories = (() => {
       x += wobble[0] * y * z * .13;
       y += wobble[1] * x * z * .12;
       z += wobble[2] * (x * x - y * y) * .075;
-      if (wax && cracks.length) {
-        let fracture = 0, wear = 0;
-        for (const crack of cracks) {
-          const distance = Math.hypot(bx - crack[0], by - crack[1]);
-          fracture += Math.exp(-distance * distance * 18) * (.03 + damage * .04);
-          wear = Math.max(wear, 1 - smooth(.08, .3 + damage * 1.15, distance));
-        }
-        z -= Math.min(fracture, .15) * front + clamp(wear + damage * .36) * damage * front * .08;
-      }
       const wave = 1 + Math.sin(time * 2.4 + y * 4 + x * 2) * .004 * softness;
       x *= wave; y *= wave; z *= wave;
       x *= 1 + feed * munch * .075; y *= 1 - feed * munch * .09;

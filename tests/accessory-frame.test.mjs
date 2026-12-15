@@ -34,7 +34,7 @@ function renderer(mode = 0) {
     press: 0, pressTarget: 0, pressVelocity: 0, pointerDown: false,
     drag: [0, 0], dragTarget: [0, 0], dragVelocity: [0, 0],
     wobble: [0, 0, 0], wobbleVelocity: [0, 0, 0], tilt: [0, 0], grab: [0, 0],
-    damage: 0, crackPoints: [], burst: 0, bursting: false, burstStart: 0,
+    damage: 0, burst: 0, bursting: false, burstStart: 0,
     game: {visualX: 0}, updateWax() {}, updateMiniGame() {},
     growthScale: () => state.growth, evolutionStage: () => state.evolution,
     canvas: {parentElement: {style: {setProperty: (key, value) => { css[key] = value; }}}},

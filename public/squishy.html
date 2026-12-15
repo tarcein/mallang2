@@ -47,7 +47,12 @@
     @media(min-width:821px){.workspace{grid-template-columns:minmax(0,1fr) 320px}.controls{min-height:0;max-height:100%;overflow-y:auto;scrollbar-gutter:stable;padding-right:4px}.panel{padding:24px}.panel h2{font-size:22px}.panel p{font-size:14px}.mode{height:42px;font-size:12px}.action{height:51px;font-size:14px}.photo-tools small{font-size:11px}.field-head{font-size:12px}.field input[type=range]{height:22px}.swatch{width:42px;height:42px}.coins{font-size:14px}.pet-stat{grid-template-columns:60px 1fr 34px;font-size:12px}.pet-actions .action{height:44px}.care-note{font-size:13px!important}}
     @media(max-width:820px){.workspace{height:auto;min-height:0;grid-template-columns:1fr}.viewport{height:60dvh;min-height:400px}.controls{grid-template-columns:1fr 1fr}}
     @media(max-width:560px){.app{width:min(100% - 14px,1480px);padding-top:7px}header{height:48px}.back span{display:none}.workspace{margin-top:7px}.viewport{height:56dvh;min-height:360px;border-radius:21px}.controls{grid-template-columns:1fr}.guide{bottom:12px}.status{top:14px;left:15px}.stats{right:14px;bottom:47px}}
-  .back,#battleBtn,#battleStage,#battleDialog{display:none!important}.wax-chips{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}.wax-chips i{position:absolute;width:var(--size);height:var(--size);background:var(--pink);border:1px solid #fff;clip-path:polygon(10% 0,100% 25%,75% 100%,0 65%);animation:wax-fall .75s ease-in forwards}@keyframes wax-fall{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--spin));opacity:0}}</style>
+  .back,#battleBtn,#battleStage,#battleDialog{display:none!important}.wax-chips{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+    .wax-chips i{position:absolute;width:var(--size);height:calc(var(--size)*.73);background:linear-gradient(144deg,#fff1f1 0 17%,var(--wax-tint) 32% 70%,#a85366 100%);clip-path:polygon(15% 10%,84% 0,100% 59%,61% 100%,0 71%);translate:-50% -50%;animation:wax-fall var(--flight) forwards}
+    .wax-chips i:nth-child(2n){clip-path:polygon(37% 0,100% 32%,81% 86%,20% 100%,0 48%)}
+    .wax-chips i:nth-child(3n){clip-path:polygon(0 13%,81% 0,100% 70%,17% 100%)}
+    @keyframes wax-fall{0%{transform:translate(0,0) rotate(0);opacity:1;animation-timing-function:ease-out}22%{transform:translate(calc(var(--dx)*.38),var(--lift)) rotate(calc(var(--spin)*.25));animation-timing-function:ease-in}72%{opacity:.94}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--spin));opacity:0}}
+</style>
 </head>
 <body>
   <main class="app">
@@ -78,7 +83,7 @@
   </main>
   <dialog class="crop-dialog" id="cropDialog"><div class="kicker">FACE SELECT</div><h2>얼굴 선택</h2><p>사진을 먼저 맞춘 뒤 버튼을 누르고 왼쪽 눈, 오른쪽 눈, 입을 찍어주세요.</p><div class="landmark-tools" id="landmarkTools"><button class="landmark-choice" data-landmark="0" type="button">① 왼쪽 눈</button><button class="landmark-choice" data-landmark="1" type="button">② 오른쪽 눈</button><button class="landmark-choice" data-landmark="2" type="button">③ 입</button></div><div class="crop-stage"><canvas id="cropCanvas" width="512" height="512"></canvas><i class="face-point" data-label="왼눈"></i><i class="face-point" data-label="오른눈"></i><i class="face-point" data-label="입"></i></div><label>ZOOM<input id="cropZoom" type="range" min="1" max="4" step=".01" value="1"></label><div class="crop-actions"><button class="action" id="cropCancelBtn" type="button">취소</button><button class="action primary" id="cropApplyBtn" type="button">이 얼굴 적용</button></div></dialog>
   <dialog class="battle-dialog" id="battleDialog"><div class="battle-head"><div><div class="kicker">SQUISHY BATTLE</div><h2>말랑이 대전</h2></div><button class="icon-btn" id="battleCloseBtn" aria-label="닫기">×</button></div><div class="battle-join" id="battleJoin"><div class="battle-form"><input class="wide" id="battleName" maxlength="12" placeholder="내 이름" value="말랑이"><button class="action primary wide" id="battleCreateBtn">대전 방 만들기</button><input id="battleCodeInput" maxlength="4" placeholder="방 코드"><button class="action" id="battleJoinBtn">입장</button></div></div><div class="battle-room" id="battleRoom" hidden><div class="battle-code"><span>ROOM</span><b id="battleCode">----</b><span id="battlePhase">대기 중</span></div><div class="fighters" id="fighters"></div><p class="battle-event" id="battleEvent">친구가 들어오면 시작할 수 있어요.</p><div class="battle-actions"><button class="action" id="battleBotBtn" hidden>봇 추가</button><button class="action primary" id="battleStartBtn" hidden>대전 시작</button><button class="action" id="battleLeaveBtn">방 나가기</button></div></div><p class="battle-error" id="battleError"></p></dialog>
-  <script src="/accessory-layout.js?v=3"></script>
+  <script src="./accessory-layout.js?v=4"></script>
   <script>
     const CANONICAL_SHARE_URL='https://mallangi.impastoai.com/';
     const kakaoJsKey=new URLSearchParams(location.search).get('kakao_js_key')?.trim()||'';
@@ -92,19 +97,10 @@
       uniform mat4 uProjection;
       uniform float uTime,uPress,uSoftness,uCrunch,uSlangi,uDamage,uGrowth,uEvolution,uCare,uCareStart,uGameX,uBurst,uCameraDistance,uOffsetY;
       uniform vec2 uGrab,uDrag,uTilt;
-      uniform vec2 uCrackA,uCrackB,uCrackC;
-      uniform float uCrackCount;
       uniform vec3 uWobble;
       out vec3 vPosition,vObject,vBase;
+      out vec2 vWaxPoint;
       mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
-      vec2 fractureShape(vec3 base,vec2 center){vec2 delta=base.xy-center;float d=length(delta),front=smoothstep(-.35,.45,base.z),reach=(1.0-smoothstep(.1,mix(.52,1.05,uDamage),d))*front;vec2 cell=floor(delta*vec2(6.4,5.9));float plateHeight=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453)-.5;return vec2(exp(-d*d*18.0)*(.03+uDamage*.04),plateHeight*.038*reach);}
-
-      vec3 waxCell(vec2 p){vec2 g=floor(p),f=fract(p),id=vec2(0.0);float first=100.0,second=100.0;
-for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 jitter=fract(sin(vec2(dot(g+o,vec2(127.1,311.7)),dot(g+o,vec2(269.5,183.3))))*43758.5453);vec2 r=o+.2+jitter*.6-f;float d=dot(r,r);if(d<first){second=first;first=d;id=g+o;}else second=min(second,d);}return vec3((sqrt(second)-sqrt(first))*.5,fract(sin(dot(id,vec2(71.7,93.1)))*43758.5453),sqrt(first));}
-      float waxWear(vec2 p){float reach=.3+uDamage*1.15;float wear=0.0;
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackA)))*step(.5,uCrackCount));
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackB)))*step(1.5,uCrackCount));
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackC)))*step(2.5,uCrackCount));return clamp(wear+uDamage*.36,0.0,1.0)*step(.5,uCrackCount);}
       void main(){
         vec3 bodyShape=mix(mix(vec3(.96,1.08,1.0),vec3(1.0),uCrunch),vec3(.8,.7,.8),uSlangi);bodyShape.xy*=vec2(1.0+uEvolution*.008,1.0+uEvolution*.014);
         vec3 base=aPosition*bodyShape;
@@ -141,12 +137,6 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
         p.x+=uWobble.x*p.y*p.z*.13;
         p.y+=uWobble.y*p.x*p.z*.12;
         p.z+=uWobble.z*(p.x*p.x-p.y*p.y)*.075;
-        float grain=sin(base.x*43.0)*sin(base.y*47.0)*sin(base.z*53.0);
-        vec2 fracture=fractureShape(base,uCrackA)*step(.5,uCrackCount)+fractureShape(base,uCrackB)*step(1.5,uCrackCount)+fractureShape(base,uCrackC)*step(2.5,uCrackCount);
-        p.z-=min(fracture.x,.15)*uCrunch*front;
-        
-        float waxDent=waxWear(base.xy)*uDamage*uCrunch*front;
-        p.z-=waxDent*.08;
         float wave=sin(uTime*2.4+p.y*4.0+p.x*2.0)*.004*uSoftness;
         p*=1.0+wave;
         float careAge=max(0.0,uTime-uCareStart),careFade=max(0.0,1.0-careAge/1.25),feed=1.0-step(.45,abs(uCare-1.0)),play=1.0-step(.45,abs(uCare-2.0)),munch=abs(sin(careAge*15.0))*careFade;
@@ -166,6 +156,7 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
         p.xz=rot(-uTilt.x*.2)*p.xz;
         faceBase.yz=rot(uTilt.y*.18)*faceBase.yz;
         faceBase.xz=rot(-uTilt.x*.2)*faceBase.xz;
+        vWaxPoint=base.xy;
         vObject=p;
         vBase=faceBase;
         vPosition=vec3(p.x*uGrowth,p.y*uGrowth+uOffsetY,p.z*uGrowth-uCameraDistance);
@@ -174,26 +165,15 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
     const fragment=`#version 300 es
       precision highp float;
       in vec3 vPosition,vObject,vBase;
+      in vec2 vWaxPoint;
       uniform vec3 uColor;
-      uniform sampler2D uFacePhoto,uWaxMap;
+      uniform sampler2D uFacePhoto,uWaxMap,uWaxState;
       uniform float uGloss,uPress,uTime,uCrunch,uSlangi,uDamage,uEvolution,uSkin,uHasPhoto,uMood,uHunger,uClean,uCare,uCareStart,uBurst;
-      uniform vec2 uDrag,uGrab;
+      uniform vec2 uDrag;
       uniform vec2 uPhotoEyeL,uPhotoEyeR,uPhotoMouth,uEyePosition;
-      uniform vec2 uCrackA,uCrackB,uCrackC;
-      uniform float uCrackCount;
       out vec4 outColor;
       float circle(vec2 uv,vec2 c,float r){return 1.0-smoothstep(r-.012,r+.012,distance(uv,c));}
       float ellipse(vec2 uv,vec2 c,vec2 r){return 1.0-smoothstep(.88,1.08,length((uv-c)/r));}
-      vec2 hash22(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
-      float voronoiGap(vec2 p){vec2 cell=floor(p),f=fract(p);float firstD=8.0,secondD=8.0;for(int y=-1;y<=1;y++){for(int x=-1;x<=1;x++){vec2 offset=vec2(float(x),float(y)),point=offset+hash22(cell+offset)-f;float d=dot(point,point);if(d<firstD){secondD=firstD;firstD=d;}else if(d<secondD){secondD=d;}}}return sqrt(secondD)-sqrt(firstD);}
-      vec3 fractureAt(vec2 uv,vec2 center,float enabled,float front){if(enabled<.5)return vec3(0.0);vec2 impact=uv-center;float radius=length(impact),angle=atan(impact.y,impact.x);vec2 cellUv=impact*vec2(6.4,5.9);cellUv+=sin(cellUv.yx*2.15+vec2(1.3,2.7))*.1;float gap=voronoiGap(cellUv),spread=1.0-smoothstep(.1,mix(.48,1.08,uDamage),radius),strength=uCrunch*(.48+uDamage*.38)*spread*front,core=(1.0-smoothstep(.004,.021,gap))*strength,edge=max(0.0,(1.0-smoothstep(.021,.064,gap))-core)*strength,craterRadius=.026+uDamage*.026+sin(angle*9.0+sin(angle*4.0))*.006,chip=smoothstep(craterRadius-.014,craterRadius,radius)*(1.0-smoothstep(craterRadius,craterRadius+.012,radius))*strength;return vec3(core,edge,chip);}
-
-      vec3 waxCell(vec2 p){vec2 g=floor(p),f=fract(p),id=vec2(0.0);float first=100.0,second=100.0;
-for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2 jitter=fract(sin(vec2(dot(g+o,vec2(127.1,311.7)),dot(g+o,vec2(269.5,183.3))))*43758.5453);vec2 r=o+.2+jitter*.6-f;float d=dot(r,r);if(d<first){second=first;first=d;id=g+o;}else second=min(second,d);}return vec3((sqrt(second)-sqrt(first))*.5,fract(sin(dot(id,vec2(71.7,93.1)))*43758.5453),sqrt(first));}
-      float waxWear(vec2 p){float reach=.3+uDamage*1.15;float wear=0.0;
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackA)))*step(.5,uCrackCount));
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackB)))*step(1.5,uCrackCount));
-        wear=max(wear,(1.0-smoothstep(.08,reach,distance(p,uCrackC)))*step(2.5,uCrackCount));return clamp(wear+uDamage*.36,0.0,1.0)*step(.5,uCrackCount);}
       void main(){
         vec3 dx=dFdx(vPosition),dy=dFdy(vPosition);
         vec3 N=normalize(cross(dx,dy));
@@ -215,10 +195,6 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
         float front=smoothstep(.4,.72,vBase.z);
         vec2 uv=mix(vBase.xy,vec2(vBase.x/.8*.96,(vBase.y+.3)/.7*1.08),uSlangi);
         float grit=sin(dot(vBase,vec3(49.3,71.7,37.1)))*sin(dot(vBase.yzx,vec3(83.1,43.8,61.2)));
-        col+=vec3(grit)*uCrunch*.001;
-        vec3 waxPink=mix(uColor,vec3(1.0,.66,.8),.36);
-        vec3 pearl=waxPink*(.21+diffuse*.62+fill*.12)+sky*fresnel*.75+vec3(spec*.7+coat*.85);
-        col=mix(col,pearl,uCrunch);
         float slimeEdge=pow(1.0-max(dot(N,V),0.0),1.65),slimeCore=pow(max(sphereNormal.z,0.0),.7);
         float slimeFlow=sin(sphereNormal.y*7.0-uTime*.55+sin(sphereNormal.x*5.0)*1.35)*.5+.5;
         slimeFlow=smoothstep(.6,.92,slimeFlow)*slimeCore;
@@ -236,14 +212,38 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
         float mouthWarp=1.0-smoothstep(.035,.14,distance(photoUv,uPhotoMouth));photoUv.y-=(photoUv.y-uPhotoMouth.y)*mouthWarp*photoExpression*.48;photoUv=clamp(photoUv,0.0,1.0);
         vec3 photo=texture(uFacePhoto,photoUv).rgb;
         col=mix(col,photo*(.62+diffuse*.38)+sky*fresnel*.1,photoMask);
-        vec3 cell=uCrunch>.5&&uDamage>0.0?texture(uWaxMap,vBase.xy*.25+.5).rgb*vec3(.25,1.0,1.0):vec3(1.0);float wear=waxWear(vBase.xy)*smoothstep(-.15,.4,vBase.z);
-        float opening=(.014+uDamage*.16)*wear;
-        float shell=smoothstep(opening,opening+.018,cell.x);
-        shell*=smoothstep(uDamage*wear*.76-.05,uDamage*wear*.76+.05,cell.y);
-        shell=mix(1.0,shell,smoothstep(.015,.16,wear));
-        float lip=(1.0-smoothstep(opening+.014,opening+.042,cell.x))*shell*wear;
-        vec3 core=vec3(.93,.92,.96)*(.34+diffuse*.55+fill*.14)+sky*fresnel*.5+vec3(spec*.32);
-        col=mix(col,mix(core,pearl+lip*.32,shell),uCrunch);
+        if(uCrunch>.5){
+          vec2 waxUv=vWaxPoint*.25+.5;
+          vec2 texel=1.0/vec2(textureSize(uWaxMap,0));
+          vec4 plate=texelFetch(uWaxMap,ivec2(clamp(waxUv/texel,vec2(0.0),1.0/texel-vec2(1.0))),0);
+          float gap=texture(uWaxMap,waxUv).r;
+          float wear=texture(uWaxState,plate.gb).r;
+          float opening=mix(-.025,.102,smoothstep(.04,.72,wear));
+          float lineAA=max(fwidth(gap),.014);
+          float edge=smoothstep(opening-lineAA,opening+lineAA,gap);
+          float shell=mix(1.0,edge,smoothstep(.025,.24,wear))*(1.0-smoothstep(.59,.76,wear));
+
+          // Fracture shading belongs to the shell surface.
+          float bevel=(1.0-smoothstep(opening+.025,opening+.16,gap))*smoothstep(.08,.48,wear)*shell;
+          float edgeDirection=clamp((texture(uWaxMap,waxUv+texel*vec2(-.8,1.0)).r-gap)*10.0,-.7,.9);
+          float fineGrain=sin(dot(vWaxPoint,vec2(272.1,126.4)))*sin(dot(vWaxPoint,vec2(-161.2,271.7)));
+          fineGrain*=1.0-smoothstep(.025,.075,length(fwidth(vWaxPoint)));
+          vec3 waxPink=mix(uColor,vec3(1.0,.58,.72),.45);
+          float glaze=pow(max(dot(N,H),0.0),42.0)*.32+pow(max(dot(N,H),0.0),125.0)*.24;
+          float plateTint=(plate.a-.5)*.15*smoothstep(.04,.58,wear);
+          vec3 coating=waxPink*(.35+diffuse*.58+fill*.15+plateTint+fineGrain*.022);
+          coating+=sky*fresnel*.31+vec3(glaze);
+          coating=mix(coating,waxPink*(.86+edgeDirection*.62)+vec3(.10,.045,.04),bevel*.8);
+
+          // Shade the exposed gel as one continuous, smooth surface.
+          float softSheen=pow(max(dot(smoothN,H),0.0),31.0)*.43;
+          float softDiffuse=max(dot(smoothN,L),0.0);
+          float softFill=max(dot(smoothN,L2),0.0);
+          float softRim=pow(1.0-max(dot(smoothN,V),0.0),2.6);
+          vec3 filling=mix(vec3(.93,.89,.91),uColor,.075)*(.48+softDiffuse*.46+softFill*.10);
+          filling+=sky*softRim*.30+vec3(softSheen);
+          col=mix(filling,coating,shell);
+        }
         float hungerLow=1.0-uHunger,dirty=1.0-uClean,wellness=min(uMood,min(uHunger,uClean));
         col=mix(col,col*.68+vec3(.07,.045,.09),hungerLow*.28);
         float grime=(ellipse(uv,vec2(-.42,-.13),vec2(.14,.1))*.8+ellipse(uv,vec2(.34,-.31),vec2(.12,.07))*.7+circle(uv,vec2(.42,.22),.055))*(.65+grit*.35)*front*dirty*(1.0-uCrunch);
@@ -279,23 +279,140 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
     for(let y=0;y<=lat;y++){const theta=y/lat*Math.PI;for(let x=0;x<=lon;x++){const phi=x/lon*Math.PI*2,s=Math.sin(theta);vertices.push(s*Math.cos(phi),Math.cos(theta),s*Math.sin(phi))}}
     for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){const a=y*(lon+1)+x,b=a+lon+1;indices.push(a,a+1,b,a+1,b+1,b)}
     const vao=gl.createVertexArray();gl.bindVertexArray(vao);const vbo=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);const posLoc=gl.getAttribLocation(program,'aPosition');gl.enableVertexAttribArray(posLoc);gl.vertexAttribPointer(posLoc,3,gl.FLOAT,false,0,0);const ibo=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ibo);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW);
-    const U={};for(const name of ['uProjection','uTime','uPress','uSoftness','uCrunch','uSlangi','uDamage','uGrowth','uEvolution','uCameraDistance','uOffsetY','uSkin','uMood','uHunger','uClean','uCare','uCareStart','uGameX','uBurst','uHasPhoto','uFacePhoto','uPhotoEyeL','uPhotoEyeR','uPhotoMouth','uEyePosition','uCrackCount','uCrackA','uCrackB','uCrackC','uGrab','uDrag','uTilt','uWobble','uColor','uGloss'])U[name]=gl.getUniformLocation(program,name);
+    const U={};for(const name of ['uProjection','uTime','uPress','uSoftness','uCrunch','uSlangi','uDamage','uGrowth','uEvolution','uCameraDistance','uOffsetY','uSkin','uMood','uHunger','uClean','uCare','uCareStart','uGameX','uBurst','uHasPhoto','uFacePhoto','uPhotoEyeL','uPhotoEyeR','uPhotoMouth','uEyePosition','uGrab','uDrag','uTilt','uWobble','uColor','uGloss'])U[name]=gl.getUniformLocation(program,name);
     const faceTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faceTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(U.uFacePhoto,0);
 
-    // Bake stable wax plates once, avoiding per-pixel Voronoi searches every frame.
-    const waxSize=256,waxPixels=new Uint8Array(waxSize*waxSize*4);
-    const frac=x=>x-Math.floor(x),hash=(x,y,a,b)=>frac(Math.sin(x*a+y*b)*43758.5453);
-    for(let y=0;y<waxSize;y++)for(let x=0;x<waxSize;x++){const px=((x+.5)/waxSize-.5)*18,py=((y+.5)/waxSize-.5)*18,gx=Math.floor(px),gy=Math.floor(py);let d1=100,d2=100,idX=0,idY=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const cx=gx+i,cy=gy+j,dx=cx+.2+hash(cx,cy,127.1,311.7)*.6-px,dy=cy+.2+hash(cx,cy,269.5,183.3)*.6-py,d=dx*dx+dy*dy;if(d<d1){d2=d1;d1=d;idX=cx;idY=cy}else d2=Math.min(d2,d);}const k=(y*waxSize+x)*4;waxPixels[k]=Math.min(255,(Math.sqrt(d2)-Math.sqrt(d1))*510);waxPixels[k+1]=hash(idX,idY,71.7,93.1)*255;waxPixels[k+2]=Math.min(255,Math.sqrt(d1)*255);waxPixels[k+3]=255;}
-    const waxTexture=gl.createTexture();gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,waxTexture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,waxSize,waxSize,0,gl.RGBA,gl.UNSIGNED_BYTE,waxPixels);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.uniform1i(gl.getUniformLocation(program,'uWaxMap'),1);gl.activeTexture(gl.TEXTURE0);
-    let W=0,H=0,press=0,pressTarget=0,pressVelocity=0,soft=.8,gloss=.72,crunch=0,slangi=0,damage=0,hasPhoto=0,eyePosition=[.245,.16],grab=[0,0],drag=[0,0],dragTarget=[0,0],dragVelocity=[0,0],wobble=[0,0,0],wobbleVelocity=[0,0,0],tilt=[0,0],pointerDown=false,color=[1,.28,.45],sound=true,count=Number(localStorage.getItem('gel-count')||0),frames=0,lastFps=performance.now(),crackPoints=[],burst=0,bursting=false,burstStart=0;
+    // Bake plate boundaries and stable IDs. The smaller state texture holds wear per plate.
+    const waxMapSize=256,waxGrid=24,waxExtent=4;
+    const waxPixels=new Uint8Array(waxMapSize*waxMapSize*4);
+    const waxWearPixels=new Uint8Array(waxGrid*waxGrid);
+    const waxPlates=[];
+    const waxHash=(x,y,a,b)=>{
+      const n=Math.sin(x*a+y*b)*43758.5453;
+      return n-Math.floor(n);
+    };
+    for(let row=0;row<waxGrid;row++)for(let column=0;column<waxGrid;column++){
+      const x=column+.08+waxHash(column,row,127.1,311.7)*.84;
+      const y=row+.08+waxHash(column,row,269.5,183.3)*.84;
+      waxPlates.push({column,row,x,y,surfaceX:(x/waxGrid-.5)*waxExtent,
+        surfaceY:(y/waxGrid-.5)*waxExtent,visible:false,texels:0,shade:waxHash(column,row,71.7,93.1)});
+    }
+    for(let y=0;y<waxMapSize;y++)for(let x=0;x<waxMapSize;x++){
+      const px=(x+.5)*waxGrid/waxMapSize,py=(y+.5)*waxGrid/waxMapSize;
+      const row=Math.floor(py),column=Math.floor(px);
+      let nearest,first=Infinity,second=Infinity;
+      for(let j=Math.max(0,row-1);j<=Math.min(waxGrid-1,row+1);j++){
+        for(let i=Math.max(0,column-1);i<=Math.min(waxGrid-1,column+1);i++){
+          const plate=waxPlates[j*waxGrid+i];
+          const distance=(plate.x-px)**2+(plate.y-py)**2;
+          if(distance<first){second=first;first=distance;nearest=plate}
+          else if(distance<second)second=distance;
+        }
+      }
+      const k=(y*waxMapSize+x)*4;
+      waxPixels[k]=Math.min(255,(Math.sqrt(second)-Math.sqrt(first))*228);
+      waxPixels[k+1]=Math.round((nearest.column+.5)*255/waxGrid);
+      waxPixels[k+2]=Math.round((nearest.row+.5)*255/waxGrid);
+      waxPixels[k+3]=Math.round(nearest.shade*255);
+      const sx=(px/waxGrid-.5)*waxExtent,sy=(py/waxGrid-.5)*waxExtent;
+      if((sx/1.032)**2+(sy/1.056)**2<=1){nearest.visible=true;nearest.texels++}
+    }
+    const visibleWaxPlates=waxPlates.filter(plate=>plate.visible);
+    const waxCoverage=visibleWaxPlates.reduce((sum,plate)=>sum+plate.texels,0);
+    function createWaxTexture(unit,internalFormat,size,format,pixels,filter,name){
+      const texture=gl.createTexture();
+      gl.activeTexture(unit);
+      gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,internalFormat,size,size,0,format,gl.UNSIGNED_BYTE,pixels);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+      gl.uniform1i(gl.getUniformLocation(program,name),unit-gl.TEXTURE0);
+      return texture;
+    }
+    createWaxTexture(gl.TEXTURE1,gl.RGBA8,waxMapSize,gl.RGBA,waxPixels,gl.LINEAR,'uWaxMap');
+    const waxStateTexture=createWaxTexture(gl.TEXTURE2,gl.R8,waxGrid,gl.RED,waxWearPixels,gl.NEAREST,'uWaxState');
+    gl.activeTexture(gl.TEXTURE0);
+    function uploadWaxWear(){
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D,waxStateTexture);
+      gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,waxGrid,waxGrid,gl.RED,gl.UNSIGNED_BYTE,waxWearPixels);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+
+    function wearWaxPlates(point,radius,strength){
+      const detached=[];
+      let changed=false,coatingLost=0;
+      for(const plate of visibleWaxPlates){
+        const index=plate.row*waxGrid+plate.column;
+        const previous=waxWearPixels[index];
+        const distance=Math.hypot(plate.surfaceX-point[0],plate.surfaceY-point[1])/radius;
+        if(distance<1&&previous<255){
+          const pressure=(1-distance*distance)**2;
+          const next=Math.min(255,previous+Math.round(pressure*strength*255));
+          if(next!==previous){
+            waxWearPixels[index]=next;
+            changed=true;
+            // Only emit a chip once, when this plate loses its attachment.
+            if(previous<194&&next>=194)detached.push(plate);
+          }
+        }
+        coatingLost+=Math.min(1,waxWearPixels[index]/194)*plate.texels;
+      }
+      return {detached,changed,wear:coatingLost/waxCoverage};
+    }
+    let W=0,H=0,press=0,pressTarget=0,pressVelocity=0,soft=.8,gloss=.72,crunch=0,slangi=0,damage=0,hasPhoto=0,eyePosition=[.245,.16],grab=[0,0],drag=[0,0],dragTarget=[0,0],dragVelocity=[0,0],wobble=[0,0,0],wobbleVelocity=[0,0,0],tilt=[0,0],pointerDown=false,color=[1,.28,.45],sound=true,count=Number(localStorage.getItem('gel-count')||0),frames=0,lastFps=performance.now(),burst=0,bursting=false,burstStart=0;
     const careState={mode:0,start:0};
     function setCareAnimation(mode,now=performance.now()){careState.mode=mode;careState.start=now/1000}
-    let audioContext=null, waxHoldStart=0, waxLastBreak=0, waxLastFrame=0;
-    const waxLayer=document.createElement('div');waxLayer.className='wax-chips';canvas.parentElement.append(waxLayer);
-    function waxBreak(point,strength=.1){addCrack(point);damage=Math.min(1,damage+strength);crunchSound(.65+strength);wobbleVelocity[2]+=.08;if(navigator.vibrate)navigator.vibrate(16);
-      const frame=readBodyFrame(performance.now()),{x,y}=SquishyAccessories.projectPoint(frame,[point[0],point[1],.7]);
-      for(let i=0;i<9;i++){const chip=document.createElement('i');chip.style.cssText=`left:${x}px;top:${y}px;--dx:${(Math.random()-.5)*120}px;--dy:${80+Math.random()*140}px;--spin:${Math.random()*540-270}deg;--size:${4+Math.random()*7}px;--pink:rgb(${color.map(v=>Math.round((v*.65+.35)*255)).join(',')});`;waxLayer.append(chip);chip.addEventListener('animationend',()=>chip.remove(),{once:true});}}
-    function updateWax(now){const dt=Math.min(40,now-(waxLastFrame||now));waxLastFrame=now;if(!crunch||!pointerDown)return;const held=now-waxHoldStart;pressTarget=Math.min(1,.25+held/650);if(held>180&&now-waxLastBreak>330&&damage<1){waxLastBreak=now;waxBreak(grab,.075+Math.hypot(...drag)*.06);}}
+    let audioContext=null,waxHoldStart=0,waxLastBreak=0;
+    const waxLayer=document.createElement('div');
+    waxLayer.className='wax-chips';
+    canvas.parentElement.append(waxLayer);
+
+    function showWaxChips(plates,frame){
+      const stage=evolutionStage(),width=1+stage*.008,height=1+stage*.014;
+      const sizeScale=Math.max(.7,Math.min(1.5,frame.height*frame.growth/(frame.cameraDistance*57)));
+      const yaw=-frame.tiltX*.2,pitch=frame.tiltY*.18;
+      const shade=color.map(value=>Math.round((value*.62+.38)*255)).join(',');
+      for(const plate of plates.slice(0,8)){
+        const bx=plate.surfaceX,by=plate.surfaceY;
+        const z=Math.sqrt(Math.max(.03,1-(bx/width)**2-(by/height)**2));
+        const y=by*Math.cos(pitch)+z*Math.sin(pitch),rotatedZ=z*Math.cos(pitch)-by*Math.sin(pitch);
+        const x=bx*Math.cos(yaw)+rotatedZ*Math.sin(yaw),depth=rotatedZ*Math.cos(yaw)-bx*Math.sin(yaw);
+        const origin=SquishyAccessories.projectPoint(frame,[x,y,depth]);
+        const chip=document.createElement('i');
+        chip.style.cssText=`left:${origin.x}px;top:${origin.y}px;--dx:${(Math.random()-.5)*80*sizeScale}px;--dy:${(45+Math.random()*90)*sizeScale}px;--lift:${(-6-Math.random()*13)*sizeScale}px;--spin:${Math.random()*380-190}deg;--size:${(5+plate.shade*8)*sizeScale}px;--wax-tint:rgb(${shade});--flight:${.42+Math.random()*.26}s;`;
+        waxLayer.append(chip);
+        chip.addEventListener('animationend',()=>chip.remove(),{once:true});
+      }
+    }
+
+    function waxBreak(point,held=0){
+      const radius=.26+Math.min(.44,held*.00022)+Math.min(.1,Math.hypot(...drag)*.15);
+      const result=wearWaxPlates(point,radius,1.12+Math.min(.32,held*.0002));
+      if(!result.changed)return false;
+      damage=result.wear;
+      uploadWaxWear();
+      if(result.detached.length){
+        showWaxChips(result.detached,readBodyFrame(performance.now()));
+        crunchSound(Math.min(.97,.4+result.detached.length*.11));
+        wobbleVelocity[2]+=.07;
+        if(navigator.vibrate)navigator.vibrate(13);
+      }else crunchSound(.24);
+      return true;
+    }
+
+    function updateWax(now){
+      if(!crunch||!pointerDown)return;
+      const held=now-waxHoldStart;
+      pressTarget=Math.min(1,.25+held/650);
+      if(held>180&&now-waxLastBreak>300&&damage<1){
+        waxLastBreak=now;
+        waxBreak(grab,held);
+      }
+    }
+
 
     const gameHud=document.querySelector('#gameHud'),snackLayer=document.querySelector('#snackLayer'),gameButton=document.querySelector('#gameBtn'),feedButton=document.querySelector('#feedBtn'),enhanceButton=document.querySelector('#enhanceBtn'),enhanceResetButton=document.querySelector('#enhanceResetBtn'),washLayer=document.querySelector('#washLayer'),burstLayer=document.querySelector('#burstLayer'),farewell=document.querySelector('#farewell'),game={running:false,score:0,caught:0,combo:0,best:Number(localStorage.getItem('squishy-snack-best')||0),targetX:0,visualX:0,end:0,lastSpawn:0,lastFrame:0,items:[],hideTimer:0};
     const battleDialog=document.querySelector('#battleDialog'),battleJoin=document.querySelector('#battleJoin'),battleRoom=document.querySelector('#battleRoom'),fighters=document.querySelector('#fighters'),battleStage=document.querySelector('#battleStage'),miniArena=document.querySelector('#miniArena'),battle={room:'',player:'',state:null,timer:0,lastEvent:'',cooldownUntil:0};
@@ -328,10 +445,10 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
     const skinById=id=>skinDefinitions.find(skin=>skin.id===id);
     function saveSkins(){try{localStorage.setItem('squishy-skins',JSON.stringify(skinState))}catch{}}
     const accessoryStyleValues=new Map();
-    function readBodyFrame(now,softness=Math.min(1,soft+slangi*.18)*(1-crunch*.86)){
+    function readBodyFrame(now,softness=Math.min(1,soft+slangi*.18)*(1-crunch*(.86-damage*.68))){
       const frame={width:W,height:H,growth:growthScale(),evolution:evolutionStage(),mode:slangi?2:crunch?1:0,
         gameX:game.visualX,tiltX:tilt[0],tiltY:tilt[1],time:now/1000,softness,press,grab,drag,wobble,
-        care:careState.mode,careStart:careState.start,damage,cracks:crackPoints,burst};
+        care:careState.mode,careStart:careState.start,damage,burst};
       return {...frame,...SquishyAccessories.framing(frame)};
     }
     function updateAccessoryLayout(frame){
@@ -359,7 +476,7 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
     function agePet(){const now=Date.now(),hours=Math.min(72,Math.max(0,(now-pet.lastSeen)/36e5));pet.hunger=petClamp(pet.hunger-hours*3.5);pet.mood=petClamp(pet.mood-hours*1.7);pet.clean=petClamp(pet.clean-hours*1.2);pet.lastSeen=now}
     function renderPet(message=''){const level=petLevel(),progress=pet.xp%40,cost=enhanceCost();document.querySelector('#petLevel').textContent='Lv.'+level;document.querySelector('#petEvolution').textContent=evolutionName(level);canvas.parentElement.dataset.evolution=evolutionStage(level);renderSkinFx();document.querySelector('#petCoins').textContent='COIN '+Math.floor(pet.coins)+' · SNACK '+pet.snacks;feedButton.textContent='간식 먹이기 ('+pet.snacks+')';document.querySelector('#petXp').textContent=Math.floor(progress)+' / 40';document.querySelector('#xpBar').style.width=progress/40*100+'%';document.querySelector('#enhanceLevel').textContent='강화 +'+pet.enhance;document.querySelector('#enhanceChance').textContent=pet.enhance>=10?'최대 강화':'성공률 '+Math.round(enhanceChance()*100)+'%';enhanceButton.textContent=pet.enhance>=10?'10강 달성': '강화 '+cost+'C';enhanceButton.disabled=bursting||game.running||pet.coins<cost||pet.enhance>=10;enhanceResetButton.disabled=bursting||game.running||pet.enhance===0;for(const key of ['hunger','mood','clean']){document.querySelector('#'+key+'Bar').style.width=pet[key]+'%';document.querySelector('#'+key+'Value').textContent=Math.round(pet[key])}document.querySelector('#careNote').textContent=message||(pet.hunger<25?'배가 많이 고파요.':pet.clean<25?'씻겨줄 시간이예요.':pet.mood<25?'같이 놀아주세요.':'만져주면 조금씩 성장해요.');gl.uniform1f(U.uSkin,skinById(skinState.equipped).style);gl.uniform1f(U.uMood,petMood());gl.uniform1f(U.uHunger,pet.hunger/100);gl.uniform1f(U.uClean,pet.clean/100);renderCollection()}
     function rewardPet(xp,coins=1){const oldLevel=petLevel();pet.xp+=xp;pet.coins+=coins;pet.hunger=petClamp(pet.hunger-.45);pet.clean=petClamp(pet.clean-.2);pet.mood=petClamp(pet.mood+.35);const leveled=petLevel()>oldLevel;if(leveled){wobbleVelocity[2]+=.38;tone(760,.18)}renderPet(leveled?'레벨 업! 말랑이가 조금 커졌어요.':'경험치 +'+xp+' · 코인 +'+coins);savePet()}
-    function resetBody(){pointerDown=false;waxLayer.replaceChildren();press=pressTarget=pressVelocity=damage=0;crackPoints.length=0;gl.uniform1f(U.uCrackCount,0);setCareAnimation(0);drag=[0,0];dragTarget=[0,0];dragVelocity=[0,0];wobble=[0,0,0];wobbleVelocity=[0,0,0];tilt=[0,0];game.targetX=game.visualX=0;if(bursting)canvas.parentElement.classList.remove('max-enhance')}
+    function resetBody(){pointerDown=false;waxLayer.replaceChildren();press=pressTarget=pressVelocity=damage=0;waxWearPixels.fill(0);uploadWaxWear();setCareAnimation(0);drag=[0,0];dragTarget=[0,0];dragVelocity=[0,0];wobble=[0,0,0];wobbleVelocity=[0,0,0];tilt=[0,0];game.targetX=game.visualX=0;if(bursting)canvas.parentElement.classList.remove('max-enhance')}
     function burstSound(){if(!sound)return;const audio=getAudio();if(!audio)return;const duration=.62,length=Math.floor(audio.sampleRate*duration),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++){const fade=(1-i/length)**2;data[i]=(Math.random()*2-1)*fade*(.18+Math.abs(Math.sin(i*.004))*.3)}const source=audio.createBufferSource(),lowpass=audio.createBiquadFilter(),gain=audio.createGain();lowpass.type='lowpass';lowpass.frequency.value=720;gain.gain.setValueAtTime(.16,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);source.buffer=buffer;source.connect(lowpass).connect(gain).connect(audio.destination);source.start();tone(72,.35)}
     function showBurst(){burstLayer.replaceChildren();const baseColor='rgb('+color.map(value=>Math.round(value*255)).join(',')+')',radius=Math.min(W,H)*.62;for(let i=0;i<30;i++){const piece=document.createElement('i'),angle=Math.random()*Math.PI*2,distance=radius*(.35+Math.random()*.65);piece.className='burst-particle';piece.style.setProperty('--x',Math.cos(angle)*distance+'px');piece.style.setProperty('--y',Math.sin(angle)*distance+'px');piece.style.setProperty('--r',(Math.random()*760-380)+'deg');piece.style.setProperty('--s',(8+Math.random()*22)+'px');piece.style.setProperty('--c',i%5?baseColor:'#fff');burstLayer.append(piece)}burstLayer.classList.add('active')}
     function explodePet(){bursting=true;burst=0;burstStart=0;gameButton.disabled=true;enhanceButton.disabled=true;farewell.hidden=false;farewell.classList.remove('boom');farewell.textContent='주인님… 이젠 안녕…';renderPet('강화 실패… 마지막 인사를 하고 있어요.');tone(220,.35);setTimeout(()=>tone(170,.4),700);setTimeout(()=>{farewell.textContent='펑!';farewell.classList.add('boom');burstStart=performance.now();showBurst();burstSound();if(navigator.vibrate)navigator.vibrate([80,35,140]);setTimeout(()=>{const savedCoins=pet.coins;pet={...petDefaults,coins:savedCoins,lastSeen:Date.now()};count=0;localStorage.setItem('gel-count','0');document.querySelector('#count').textContent='000';resetBody();burst=0;burstStart=0;bursting=false;burstLayer.classList.remove('active');farewell.hidden=true;farewell.classList.remove('boom');gameButton.disabled=false;renderPet('새 말랑이로 처음부터 다시 시작해요. 코인은 그대로예요.');savePet()},950)},1500)}
@@ -397,15 +514,14 @@ for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y));vec2
     function pointerObject(event){const r=canvas.getBoundingClientRect(),frame=readBodyFrame(performance.now());return SquishyAccessories.pointerPoint(frame,event.clientX-r.left,event.clientY-r.top)}
     function hit(p){const growth=growthScale(),width=slangi?.84:.98,height=slangi?.74:1.1,centerY=slangi?-.3*growth:0;return(p[0]/(width*growth))**2+((p[1]-centerY)/(height*growth))**2<1.18}
     function limitedDrag(x,y,limit){const length=Math.hypot(x,y),scale=Math.min(1,limit/(length||1));return[x*scale,y*scale]}
-    function addCrack(point){if(!crackPoints.some(p=>Math.hypot(p[0]-point[0],p[1]-point[1])<.16)){if(crackPoints.length===3)crackPoints.shift();crackPoints.push([point[0],point[1]]);}gl.uniform1f(U.uCrackCount,crackPoints.length);gl.uniform2fv(U.uCrackA,crackPoints[0]||[0,0]);gl.uniform2fv(U.uCrackB,crackPoints[1]||[0,0]);gl.uniform2fv(U.uCrackC,crackPoints[2]||[0,0])}
-    canvas.addEventListener('pointerdown',event=>{if(game.running){canvas.setPointerCapture(event.pointerId);moveMiniGame(event);return}const screenPoint=pointerObject(event),scale=growthScale(),bodyPoint=[screenPoint[0]/scale,screenPoint[1]/scale];if(!hit(screenPoint))return;canvas.setPointerCapture(event.pointerId);pointerDown=true;grab=bodyPoint;dragTarget=slangi?[...drag]:[0,0];pressTarget=1;if(crunch){waxHoldStart=performance.now();waxLastBreak=performance.now();waxBreak(grab,.12)}else if(slangi)squelchSound(.9,false);else tone(150,.08);if(navigator.vibrate)navigator.vibrate(18)});
+    canvas.addEventListener('pointerdown',event=>{if(game.running){canvas.setPointerCapture(event.pointerId);moveMiniGame(event);return}const screenPoint=pointerObject(event),scale=growthScale(),bodyPoint=[screenPoint[0]/scale,screenPoint[1]/scale];if(!hit(screenPoint))return;canvas.setPointerCapture(event.pointerId);pointerDown=true;grab=bodyPoint;dragTarget=slangi?[...drag]:[0,0];pressTarget=1;if(crunch){waxHoldStart=performance.now();waxLastBreak=performance.now();if(!waxBreak(grab))squelchSound(.66,false)}else if(slangi)squelchSound(.9,false);else tone(150,.08);if(navigator.vibrate)navigator.vibrate(18)});
     canvas.addEventListener('pointermove',event=>{if(game.running){moveMiniGame(event);return}const screenPoint=pointerObject(event),scale=growthScale(),bodyPoint=[screenPoint[0]/scale,screenPoint[1]/scale];tilt=[Math.max(-1,Math.min(1,screenPoint[0])),Math.max(-1,Math.min(1,screenPoint[1]))];if(pointerDown){dragTarget=limitedDrag((bodyPoint[0]-grab[0])*.95,(bodyPoint[1]-grab[1])*.95,slangi?1.02:crunch?(.28+damage*.48):.65+soft*.25);if(slangi)pressTarget=Math.max(.18,1-Math.hypot(...dragTarget)*.9)}});
-    function release(){if(!pointerDown)return;pointerDown=false;const force=Math.hypot(...drag);pressTarget=slangi?Math.max(.15,press*.52):0;dragTarget=slangi?[drag[0]*.72,drag[1]*.72]:[0,0];pressVelocity-=.035+press*.025;wobbleVelocity[0]+=drag[1]*.28;wobbleVelocity[1]-=drag[0]*.28;wobbleVelocity[2]+=(press+force)*.16;count++;localStorage.setItem('gel-count',count);document.querySelector('#count').textContent=String(count).padStart(3,'0');rewardPet(2,1);recordMission('squish');if(crunch){damage=Math.min(1,damage+.04);crunchSound(.3)}else if(slangi)squelchSound(.82+Math.min(.18,force*.16),true);else tone(380+force*90,.14);if(navigator.vibrate)navigator.vibrate([12,22,12])}
+    function release(){if(!pointerDown)return;pointerDown=false;const force=Math.hypot(...drag);pressTarget=slangi?Math.max(.15,press*.52):0;dragTarget=slangi?[drag[0]*.72,drag[1]*.72]:[0,0];pressVelocity-=.035+press*.025;wobbleVelocity[0]+=drag[1]*.28;wobbleVelocity[1]-=drag[0]*.28;wobbleVelocity[2]+=(press+force)*.16;count++;localStorage.setItem('gel-count',count);document.querySelector('#count').textContent=String(count).padStart(3,'0');rewardPet(2,1);recordMission('squish');if(crunch){if(damage>.38)squelchSound(.75,true)}else if(slangi)squelchSound(.82+Math.min(.18,force*.16),true);else tone(380+force*90,.14);if(navigator.vibrate)navigator.vibrate([12,22,12])}
     canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);
-    function tick(now){updateWax(now);updateMiniGame(now);if(bursting&&burstStart)burst=Math.min(1,(now-burstStart)/720);const simSoft=Math.min(1,soft+slangi*.18)*(1-crunch*.86),slimeFollow=slangi?(pointerDown?.9:.28):1,k=(.055+(1-simSoft)*.09)*slimeFollow,damp=Math.min(.982,.82+simSoft*.12+slangi*(pointerDown?.012:.045)),pressK=(.075+(1-simSoft)*.08)*(slangi?(pointerDown?.84:.3):1);pressVelocity+=(pressTarget-press)*pressK;pressVelocity*=Math.min(.975,.78+simSoft*.16+slangi*(pointerDown?.012:.04));press=Math.max(-.16,Math.min(1.08,press+pressVelocity));for(let i=0;i<2;i++){dragVelocity[i]+=(dragTarget[i]-drag[i])*k;dragVelocity[i]*=damp;drag[i]+=dragVelocity[i]}for(let i=0;i<3;i++){wobbleVelocity[i]+=-wobble[i]*(.035+(1-simSoft)*.05);wobbleVelocity[i]*=.89+simSoft*.075;wobble[i]+=wobbleVelocity[i]}if(!pointerDown){tilt[0]*=.97;tilt[1]*=.97}const frame=readBodyFrame(now,simSoft);updateAccessoryLayout(frame);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faceTexture);gl.uniform1f(U.uTime,frame.time);gl.uniform1f(U.uGrowth,frame.growth);gl.uniform1f(U.uCameraDistance,frame.cameraDistance);gl.uniform1f(U.uOffsetY,frame.offsetY);gl.uniform1f(U.uEvolution,frame.evolution);gl.uniform1f(U.uCare,frame.care);gl.uniform1f(U.uCareStart,frame.careStart);gl.uniform1f(U.uPress,frame.press);gl.uniform1f(U.uSoftness,frame.softness);gl.uniform1f(U.uCrunch,crunch);gl.uniform1f(U.uSlangi,slangi);gl.uniform1f(U.uDamage,frame.damage);gl.uniform1f(U.uGameX,frame.gameX);gl.uniform1f(U.uBurst,frame.burst);gl.uniform1f(U.uHasPhoto,hasPhoto);gl.uniform2fv(U.uEyePosition,eyePosition);gl.uniform2fv(U.uGrab,frame.grab);gl.uniform2fv(U.uDrag,frame.drag);gl.uniform2fv(U.uTilt,[frame.tiltX,frame.tiltY]);gl.uniform3fv(U.uWobble,frame.wobble);gl.uniform3fv(U.uColor,color);gl.uniform1f(U.uSkin,skinById(skinState.equipped).style);gl.uniform1f(U.uGloss,gloss);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);frames++;if(now-lastFps>700){document.querySelector('#fps').textContent=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now}requestAnimationFrame(tick)}
+    function tick(now){updateWax(now);updateMiniGame(now);if(bursting&&burstStart)burst=Math.min(1,(now-burstStart)/720);const simSoft=Math.min(1,soft+slangi*.18)*(1-crunch*(.86-damage*.68)),slimeFollow=slangi?(pointerDown?.9:.28):1,k=(.055+(1-simSoft)*.09)*slimeFollow,damp=Math.min(.982,.82+simSoft*.12+slangi*(pointerDown?.012:.045)),pressK=(.075+(1-simSoft)*.08)*(slangi?(pointerDown?.84:.3):1);pressVelocity+=(pressTarget-press)*pressK;pressVelocity*=Math.min(.975,.78+simSoft*.16+slangi*(pointerDown?.012:.04));press=Math.max(-.16,Math.min(1.08,press+pressVelocity));for(let i=0;i<2;i++){dragVelocity[i]+=(dragTarget[i]-drag[i])*k;dragVelocity[i]*=damp;drag[i]+=dragVelocity[i]}for(let i=0;i<3;i++){wobbleVelocity[i]+=-wobble[i]*(.035+(1-simSoft)*.05);wobbleVelocity[i]*=.89+simSoft*.075;wobble[i]+=wobbleVelocity[i]}if(!pointerDown){tilt[0]*=.97;tilt[1]*=.97}const frame=readBodyFrame(now,simSoft);updateAccessoryLayout(frame);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);gl.useProgram(program);gl.bindVertexArray(vao);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faceTexture);gl.uniform1f(U.uTime,frame.time);gl.uniform1f(U.uGrowth,frame.growth);gl.uniform1f(U.uCameraDistance,frame.cameraDistance);gl.uniform1f(U.uOffsetY,frame.offsetY);gl.uniform1f(U.uEvolution,frame.evolution);gl.uniform1f(U.uCare,frame.care);gl.uniform1f(U.uCareStart,frame.careStart);gl.uniform1f(U.uPress,frame.press);gl.uniform1f(U.uSoftness,frame.softness);gl.uniform1f(U.uCrunch,crunch);gl.uniform1f(U.uSlangi,slangi);gl.uniform1f(U.uDamage,frame.damage);gl.uniform1f(U.uGameX,frame.gameX);gl.uniform1f(U.uBurst,frame.burst);gl.uniform1f(U.uHasPhoto,hasPhoto);gl.uniform2fv(U.uEyePosition,eyePosition);gl.uniform2fv(U.uGrab,frame.grab);gl.uniform2fv(U.uDrag,frame.drag);gl.uniform2fv(U.uTilt,[frame.tiltX,frame.tiltY]);gl.uniform3fv(U.uWobble,frame.wobble);gl.uniform3fv(U.uColor,color);gl.uniform1f(U.uSkin,skinById(skinState.equipped).style);gl.uniform1f(U.uGloss,gloss);gl.drawElements(gl.TRIANGLES,indices.length,gl.UNSIGNED_SHORT,0);frames++;if(now-lastFps>700){document.querySelector('#fps').textContent=Math.round(frames*1000/(now-lastFps));frames=0;lastFps=now}requestAnimationFrame(tick)}
     function getAudio(){const AudioEngine=window.AudioContext||window.webkitAudioContext;if(!AudioEngine)return null;if(navigator.audioSession)navigator.audioSession.type='playback';if(!audioContext)audioContext=new AudioEngine();if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});return audioContext}
     function tone(freq,duration){if(!sound)return;const audio=getAudio();if(!audio)return;const osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(freq,audio.currentTime);osc.frequency.exponentialRampToValueAtTime(freq*1.7,audio.currentTime+duration);gain.gain.setValueAtTime(.035,audio.currentTime);gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);osc.connect(gain).connect(audio.destination);osc.start();osc.stop(audio.currentTime+duration)}
-function crunchSound(intensity=.7){if(!sound)return;const crack=new Audio('/wax-crack.mp3');crack.volume=Math.min(1,.82*intensity);crack.playbackRate=.82+Math.random()*.05;crack.play().catch(()=>{})}
+function crunchSound(intensity=.7){if(!sound)return;const crack=new Audio('./wax-crack.mp3');crack.volume=Math.min(1,.82*intensity);crack.playbackRate=.82+Math.random()*.05;crack.play().catch(()=>{})}
     function squelchSound(intensity=.7,pop=false){if(!sound)return;const audio=getAudio();if(!audio)return;const now=audio.currentTime,duration=pop?.24:.3,length=Math.floor(audio.sampleRate*duration),buffer=audio.createBuffer(1,length,audio.sampleRate),data=buffer.getChannelData(0);let smooth=0;for(let i=0;i<length;i++){const phase=i/length;smooth=smooth*.88+(Math.random()*2-1)*.12;const envelope=pop?Math.exp(-phase*13):Math.sin(Math.PI*phase)**.8,pockets=pop?1:.55+.45*Math.sin(phase*Math.PI*3)**2;data[i]=smooth*envelope*pockets}const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),noiseGain=audio.createGain(),body=audio.createOscillator(),bodyGain=audio.createGain();source.buffer=buffer;filter.type='lowpass';filter.frequency.setValueAtTime(pop?1900:1050,now);filter.frequency.exponentialRampToValueAtTime(pop?650:420,now+duration);filter.Q.value=1.1;noiseGain.gain.value=(pop?.09:.065)*intensity;body.type='sine';body.frequency.setValueAtTime(pop?235:175,now);body.frequency.exponentialRampToValueAtTime(pop?390:285,now+.055);body.frequency.exponentialRampToValueAtTime(pop?115:95,now+duration);bodyGain.gain.setValueAtTime((pop?.13:.085)*intensity,now);bodyGain.gain.exponentialRampToValueAtTime(.001,now+duration);source.connect(filter).connect(noiseGain).connect(audio.destination);body.connect(bodyGain).connect(audio.destination);source.start(now);body.start(now);body.stop(now+duration)}
     function showWashBubbles(){const body=SquishyAccessories.layout(readBodyFrame(performance.now()));washLayer.replaceChildren();for(let i=0;i<26;i++){const bubble=document.createElement('i'),angle=Math.random()*Math.PI*2,radius=body.bodyWidth*(.16+Math.random()*.2);bubble.className='soap-bubble';bubble.style.cssText=`--x:${body.center.x+Math.cos(angle)*radius}px;--y:${body.center.y+Math.sin(angle)*radius*.72}px;--s:${12+Math.random()*27}px;--d:${.9+Math.random()*.65}s;--delay:${Math.random()*.28}s;--drift:${Math.round(Math.random()*34-17)}px`;washLayer.append(bubble)}const brush=document.createElement('i');brush.className='wash-brush';washLayer.append(brush);setTimeout(()=>washLayer.replaceChildren(),1900)}
     function startCareAnimation(action){const mode=action==='feed'?1:action==='play'?2:0;setCareAnimation(mode);if(action==='feed'){tone(310,.07);setTimeout(()=>tone(350,.07),240);setTimeout(()=>tone(390,.06),480)}else if(action==='play'){wobbleVelocity[0]+=.24;wobbleVelocity[1]-=.2;wobbleVelocity[2]+=.32;tone(620,.12)}else{showWashBubbles();for(let i=0;i<5;i++)setTimeout(()=>{wobbleVelocity[0]+=i%2?-.14:.14;wobbleVelocity[2]+=i%2?-.04:.04},i*240);tone(680,.1)}}
@@ -421,7 +537,7 @@ function crunchSound(intensity=.7){if(!sound)return;const crack=new Audio('/wax-
     cropCanvas.onpointermove=event=>{if(!cropDragging)return;const scale=512/cropCanvas.getBoundingClientRect().width;cropOffset[0]+=(event.clientX-cropLast[0])*scale;cropOffset[1]+=(event.clientY-cropLast[1])*scale;cropLast=[event.clientX,event.clientY];resetLandmarks();renderCrop()};
     cropCanvas.onpointerup=cropCanvas.onpointercancel=()=>{cropDragging=false};cropZoom.oninput=()=>{resetLandmarks();renderCrop()};renderLandmarks();
     document.querySelector('#cropCancelBtn').onclick=()=>{cropDialog.close();cropPhoto=null;photoInput.value=''};cropDialog.oncancel=()=>{cropPhoto=null;photoInput.value=''};
-    document.querySelector('#cropApplyBtn').onclick=()=>{if(!cropPhoto)return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faceTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cropCanvas);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform2fv(U.uPhotoEyeL,[faceLandmarks[0][0],1-faceLandmarks[0][1]]);gl.uniform2fv(U.uPhotoEyeR,[faceLandmarks[1][0],1-faceLandmarks[1][1]]);gl.uniform2fv(U.uPhotoMouth,[faceLandmarks[2][0],1-faceLandmarks[2][1]]);hasPhoto=1;cropDialog.close();cropPhoto=null;document.querySelector('#photoBtn').textContent='사진 바꾸기';document.querySelector('#photoClearBtn').hidden=false;tone(620,.1)};
+    document.querySelector('#cropApplyBtn').onclick=()=>{if(!cropPhoto)return;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,faceTexture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cropCanvas);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);gl.uniform2fv(U.uPhotoEyeL,[faceLandmarks[0][0],1-faceLandmarks[0][1]]);gl.uniform2fv(U.uPhotoEyeR,[faceLandmarks[1][0],1-faceLandmarks[1][1]]);gl.uniform2fv(U.uPhotoMouth,[faceLandmarks[2][0],1-faceLandmarks[2][1]]);hasPhoto=1;cropDialog.close();cropPhoto=null;document.querySelector('#photoBtn').textContent='사진 바꾸기';document.querySelector('#photoClearBtn').hidden=false;tone(620,.1)};
     document.querySelector('#photoClearBtn').onclick=event=>{hasPhoto=0;document.querySelector('#photoInput').value='';document.querySelector('#photoBtn').textContent='얼굴 사진 넣기';event.currentTarget.hidden=true;tone(420,.08)};
     document.querySelector('#palette').onclick=event=>{const b=event.target.closest('[data-color]');if(!b)return;color=b.dataset.color.split(',').map(Number);document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('active',x===b));checkAdminColor(b.dataset.color);tone(520,.07)};
     document.querySelector('#skinList').onclick=event=>{const button=event.target.closest('[data-skin]');if(button)equipSkin(button.dataset.skin)};
@@ -432,7 +548,7 @@ function crunchSound(intensity=.7){if(!sound)return;const crack=new Audio('/wax-
     gameButton.onclick=()=>game.running?finishMiniGame(true):startMiniGame();enhanceButton.onclick=tryEnhance;enhanceResetButton.onclick=resetEnhancement;window.addEventListener('keydown',event=>{if(!game.running)return;if(event.key==='ArrowLeft')game.targetX=Math.max(-.92,game.targetX-.18);if(event.key==='ArrowRight')game.targetX=Math.min(.92,game.targetX+.18)});
     document.querySelector('#carePanel').onclick=event=>{const button=event.target.closest('[data-care]');if(!button||game.running||bursting)return;const action=button.dataset.care;if(action==='feed'){if(pet.snacks<1){renderPet('간식이 없어요. 미니게임에서 받아주세요.');return}pet.snacks--;pet.hunger=petClamp(pet.hunger+30);pet.mood=petClamp(pet.mood+5);rewardPet(4,0);recordMission('feed');renderPet('간식을 냠냠 먹었어요.')}else if(action==='play'){pet.mood=petClamp(pet.mood+20);pet.hunger=petClamp(pet.hunger-4);pet.clean=petClamp(pet.clean-2);rewardPet(5,1);renderPet('신나게 놀아서 기분이 좋아졌어요.')}else{pet.clean=petClamp(pet.clean+35);pet.mood=petClamp(pet.mood+2);rewardPet(3,0);renderPet('반짝반짝 깨끗해졌어요.')}startCareAnimation(action);savePet()};
     document.querySelector('#resetBtn').onclick=()=>{resetBody();tone(520,.1)};
-    document.querySelector('#pressBtn').onclick=()=>{grab=[(Math.random()-.5)*.6,(Math.random()-.5)*.5];pressTarget=1;dragTarget=limitedDrag((Math.random()-.5)*(slangi?1.15:.7),(Math.random()-.5)*(slangi?.7:.45),slangi?1.02:crunch?(.28+damage*.48):.65+soft*.25);if(crunch){waxHoldStart=performance.now();waxLastBreak=waxHoldStart;waxBreak(grab,.12)}else if(slangi)squelchSound(.9,false);else tone(170,.08);setTimeout(()=>{pressTarget=slangi?.15:0;dragTarget=slangi?[dragTarget[0]*.72,dragTarget[1]*.72]:[0,0];count++;localStorage.setItem('gel-count',count);document.querySelector('#count').textContent=String(count).padStart(3,'0');rewardPet(2,1);recordMission('squish');if(crunch){damage=Math.min(1,damage+.04);crunchSound(.3)}else if(slangi)squelchSound(.82,true);else tone(430,.12)},slangi?680:420)};
+    document.querySelector('#pressBtn').onclick=()=>{grab=[(Math.random()-.5)*.6,(Math.random()-.5)*.5];pressTarget=1;dragTarget=limitedDrag((Math.random()-.5)*(slangi?1.15:.7),(Math.random()-.5)*(slangi?.7:.45),slangi?1.02:crunch?(.28+damage*.48):.65+soft*.25);if(crunch){waxHoldStart=performance.now();waxLastBreak=waxHoldStart;if(!waxBreak(grab))squelchSound(.66,false)}else if(slangi)squelchSound(.9,false);else tone(170,.08);setTimeout(()=>{pressTarget=slangi?.15:0;dragTarget=slangi?[dragTarget[0]*.72,dragTarget[1]*.72]:[0,0];count++;localStorage.setItem('gel-count',count);document.querySelector('#count').textContent=String(count).padStart(3,'0');rewardPet(2,1);recordMission('squish');if(crunch){if(damage>.38)squelchSound(.75,true)}else if(slangi)squelchSound(.82,true);else tone(430,.12)},slangi?680:420)};
     window.addEventListener('resize',resize);resize();requestAnimationFrame(tick);
     console.assert(vertices.length/3===(lat+1)*(lon+1)&&indices.length===lat*lon*6,'3D mesh generation failed');
     console.assert(Math.hypot(...limitedDrag(4,3,.9))<=.901,'Drag penetration guard failed');
