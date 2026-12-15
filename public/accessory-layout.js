@@ -124,5 +124,75 @@ globalThis.SquishyAccessories = (() => {
       stars: {x: head.x, y: head.y - 5 * unit, size: 22 * unit},
     };
   }
-  return Object.freeze({layout});
+
+  // Reserve space for every skin so switching skins keeps the same framing.
+  function visualBounds(body) {
+    const rx = body.ring.width / 2, ry = body.ring.height / 2, angle = Math.PI / 10;
+    const ringX = Math.hypot(rx * Math.cos(angle), ry * Math.sin(angle));
+    const ringY = Math.hypot(rx * Math.sin(angle), ry * Math.cos(angle));
+    return {
+      left: Math.min(body.ring.x - ringX - 4, body.crown.x - body.crown.size / 2, body.cloud.x - body.cloud.size / 2),
+      right: Math.max(body.ring.x + ringX + 4, body.crown.x + body.crown.size / 2, body.cloud.x + body.cloud.size / 2),
+      top: Math.min(body.crown.y - body.crown.size - 6, body.stem.y - body.stem.height - 2, body.ring.y - ringY - 4),
+      bottom: Math.max(body.cloud.y + body.cloud.size * .9 + 4, body.foot.y, body.ring.y + ringY + 4),
+    };
+  }
+
+  let framingKey = '', framingValue;
+  function framing({width, height, growth, evolution = 1, mode = 0}) {
+    const key = [width, height, growth, evolution, mode].join(':');
+    if (key === framingKey) return framingValue;
+    const fov = .62, focal = height / (2 * Math.tan(fov / 2));
+    const padding = Math.max(18, Math.min(30, width * .04));
+    const safeTop = Math.max(20, height * .04) + height * .04;
+    const safeBottom = height - Math.max(64, height * .09);
+    const neutral = {width, height, growth, evolution, mode, softness: 0};
+    function candidate(cameraDistance) {
+      let offsetY = .43, bounds;
+      for (let i = 0; i < 5; i++) {
+        bounds = visualBounds(layout({...neutral, cameraDistance, offsetY, fov}));
+        const room = safeBottom - safeTop;
+        let shift = 0;
+        if (bounds.bottom - bounds.top > room) shift = (bounds.top + bounds.bottom - safeTop - safeBottom) / 2;
+        else if (bounds.top < safeTop) shift = bounds.top - safeTop;
+        else if (bounds.bottom > safeBottom) shift = bounds.bottom - safeBottom;
+        if (Math.abs(shift) < .02) break;
+        offsetY += shift * cameraDistance / focal;
+      }
+      bounds = visualBounds(layout({...neutral, cameraDistance, offsetY, fov}));
+      const fits = bounds.left >= padding && bounds.right <= width - padding &&
+        bounds.top >= safeTop - .1 && bounds.bottom <= safeBottom + .1;
+      return {cameraDistance, offsetY, fov, fits};
+    }
+    if (!(width > 0 && height > 0 && growth > 0)) return {cameraDistance: 4.7, offsetY: .43, fov};
+    let view = candidate(4.7);
+    if (!view.fits) {
+      let near = 4.7, far = 16;
+      view = candidate(far);
+      for (let i = 0; i < 13; i++) {
+        const middle = (near + far) / 2, next = candidate(middle);
+        if (next.fits) { far = middle; view = next; } else near = middle;
+      }
+    }
+    framingKey = key;
+    framingValue = Object.freeze({cameraDistance: view.cameraDistance, offsetY: view.offsetY, fov});
+    return framingValue;
+  }
+
+  function projectPoint(frame, point) {
+    const {width, height, growth, cameraDistance = 4.7, offsetY = .43, fov = .62} = frame;
+    const focal = height / (2 * Math.tan(fov / 2)), depth = cameraDistance - (point[2] || 0) * growth;
+    return {x: width / 2 + focal * point[0] * growth / depth,
+      y: height / 2 - focal * (point[1] * growth + offsetY) / depth};
+  }
+
+  // Invert the same camera projection at the body's centre plane.
+  function pointerPoint(frame, x, y) {
+    const {width, height, cameraDistance = 4.7, offsetY = .43, fov = .62} = frame;
+    const scale = cameraDistance * Math.tan(fov / 2);
+    return [(x / width * 2 - 1) * scale * width / height,
+      (1 - y / height * 2) * scale - offsetY];
+  }
+  return Object.freeze({layout, framing, visualBounds, projectPoint, pointerPoint});
+
 })();

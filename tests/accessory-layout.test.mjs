@@ -73,3 +73,32 @@ for (const mode of [0, 1, 2]) {
     }
   });
 }
+
+for (const mode of [0, 1, 2]) {
+  test(`fully grown pet and all decorations fit desktop and mobile in mode ${mode}`, () => {
+    for (const [width, height] of [[1100, 820], [986, 656], [460, 500], [346, 440], [292, 360]]) {
+      const frame = {width, height, growth: 1.066, evolution: 4, mode};
+      const view = globalThis.SquishyAccessories.framing(frame);
+      for (const care of [0, 1, 2]) for (let time = 0; time <= 1.25; time += .125) {
+        const body = layout({...frame, ...view, care, time});
+        const bounds = globalThis.SquishyAccessories.visualBounds(body);
+        assert.ok(bounds.top >= 10, `top: ${bounds.top} at ${width}x${height}`);
+        assert.ok(bounds.bottom <= height - 40, `bottom: ${bounds.bottom} at ${width}x${height}`);
+        assert.ok(bounds.left >= 8 && bounds.right <= width - 8);
+      }
+    }
+  });
+
+  test(`pointer and overlay projection agree after camera fitting in mode ${mode}`, () => {
+    for (const [width, height] of [[1100, 820], [346, 440]]) for (const growth of [.55, .75, 1.066]) {
+      const frame = {width, height, growth, evolution: 4, mode};
+      Object.assign(frame, globalThis.SquishyAccessories.framing(frame));
+      for (const point of [[0, 0, 0], [.7, .6, 0], [-.7, -.5, 0]]) {
+        const screen = globalThis.SquishyAccessories.projectPoint(frame, point);
+        const pointer = globalThis.SquishyAccessories.pointerPoint(frame, screen.x, screen.y);
+        assert.ok(Math.abs(pointer[0] / growth - point[0]) < 1e-10);
+        assert.ok(Math.abs(pointer[1] / growth - point[1]) < 1e-10);
+      }
+    }
+  });
+}

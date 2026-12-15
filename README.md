@@ -96,3 +96,17 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 
 - [vinext Documentation](https://github.com/cloudflare/vinext)
 - [Drizzle D1 Guide](https://orm.drizzle.team/docs/get-started/d1-new)
+
+## 카카오톡 공유 주소
+
+공유 카드, 버튼, 링크 복사는 모두 `https://mallangi.impastoai.com/`을 사용합니다.
+공유 주소는 `public/squishy.html`의 `CANONICAL_SHARE_URL`, 검색·미리보기 주소는 `app/layout.tsx`에서 설정합니다.
+
+카카오디벨로퍼스의 같은 앱에 `https://mallangi.impastoai.com`을 다음 두 곳에 등록해야 합니다.
+
+- 앱 → 제품 링크 관리 → 웹 도메인: 공유 메시지에서 열 주소
+- 앱 → 플랫폼 키 → JavaScript 키 → JavaScript SDK 도메인: 공유 버튼을 실행하는 사이트
+
+제품 링크 관리의 기본 웹 도메인도 이 주소로 선택하세요.
+이미 등록되어 있다면 도메인을 다시 추가할 필요는 없습니다.
+자세한 절차: [카카오 공식 공유 튜토리얼](https://developers.kakao.com/docs/ko/tutorial/js-share).

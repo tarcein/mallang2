@@ -26,7 +26,7 @@ function renderer(mode = 0) {
     drawElements: () => captures.push({css: {...css}, uniforms: {...uniforms}}),
   }, {get: (target, key) => target[key] ?? (() => {})});
   const env = {
-    SquishyAccessories: {layout(frame) {
+    SquishyAccessories: {framing: globalThis.SquishyAccessories.framing, layout(frame) {
       frames.push(JSON.parse(JSON.stringify(frame)));
       return globalThis.SquishyAccessories.layout(frame);
     }},
@@ -60,13 +60,16 @@ for (const mode of [0, 1, 2]) {
       assert.equal(draw.uniforms.uGrowth, frame.growth);
       assert.equal(draw.uniforms.uEvolution, frame.evolution);
       assert.equal(draw.uniforms.uTime, frame.time);
+      assert.equal(draw.uniforms.uCameraDistance, frame.cameraDistance);
+      assert.equal(draw.uniforms.uOffsetY, frame.offsetY);
       const expected = globalThis.SquishyAccessories.layout(frame);
       assert.equal(draw.css['--stem-y'], expected.stem.y.toFixed(2) + 'px');
       assert.equal(draw.css['--ring-width'], expected.ring.width.toFixed(2) + 'px');
       if (previous) {
-        assert.ok(parseFloat(draw.css['--stem-y']) < parseFloat(previous.css['--stem-y']));
-        assert.ok(parseFloat(draw.css['--crown-size']) > parseFloat(previous.css['--crown-size']));
-        assert.ok(parseFloat(draw.css['--ring-width']) > parseFloat(previous.css['--ring-width']));
+        // Growth keeps updating even when framing holds a decoration at the safe edge.
+        assert.ok(frame.growth > previous.uniforms.uGrowth);
+        assert.ok(frame.cameraDistance >= 4.7);
+        assert.ok(Number.isFinite(parseFloat(draw.css['--stem-y'])));
       }
       previous = draw;
     }
